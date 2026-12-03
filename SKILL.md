@@ -1,6 +1,6 @@
 ---
 name: artifact
-description: Manage durable work objects as Artifacts (Name+Reference), attach open ontology such as class and signal, create or update before during or after work, and query by properties. Use when the user mentions artifact, 类, 信号, ontology, registering or scanning work objects, binding real-world feedback, or persistent object management across chat history.
+description: Manage durable work objects as Artifacts (Name+Reference), attach open ontology such as class and signal, create or update before during or after work, and query by properties. Use when the user mentions artifact, 类, 信号, ontology, 任务申报, registering or scanning work objects, binding real-world feedback, hooking standing agent.md, or persistent object management across chat history.
 ---
 
 # Artifact
@@ -17,8 +17,9 @@ description: Manage durable work objects as Artifacts (Name+Reference), attach o
 用户说「装 artifact skill」后，由安装挂钩完成拷贝与 CLI／工具注册，而不是只让模型「每轮去读文件」。
 
 - 包根：本目录（或发行包 `artifact-skill/`）。
-- 一键本地装：`bash scripts/install.sh`（默认 `--user`）。
-- 表面差异与下一步：见 [README.md](README.md)；Claude Code → [harness/claude-code.md](harness/claude-code.md)；Codex → [harness/codex.md](harness/codex.md)；Grok Bot 服务端 → [harness/grok-bot.md](harness/grok-bot.md)。
+- 一键本地装：`bash scripts/install.sh`（默认 `--user`；会自动把任务申报约定写入已有的 agent.md／AGENTS.md／CLAUDE.md）。
+- 用户说「装 artifact skill」或「给 agent 挂上任务申报」时，跑安装或 `artifact hook-standing`，不要让用户手工改每个 agent。
+- 表面差异与下一步：见 [README.md](README.md)；Claude Code → [harness/claude-code.md](harness/claude-code.md)；Codex → [harness/codex.md](harness/codex.md)。
 - 工具入口：`artifact` CLI（`scripts/artifact_cli.py`）或 `mcp/server.py`（stdio JSON-RPC 风格 stub）。
 - 类名清单注入：`artifact classes --inject`（或 `python3 scripts/harness_inject.py --format prompt`），由 harness 每轮调用，勿让模型自己维护名单。
 - Store：`ARTIFACT_STORE` → 已有 `./.artifact/store.json` 或 `--project` → 否则 `~/.artifact/store.json`。
@@ -62,6 +63,13 @@ description: Manage durable work objects as Artifacts (Name+Reference), attach o
 - **事中**：知道要独立管就先占位；纯写完再挂也可以（如标题这类小对象）。
 
 未声明关心哪些性质时，可先挂常见性质「类」「信号」——详见产品层；搜／改仍走上述四工具。
+
+
+## 任务申报
+
+一项能独立说明目标和结果的工作，对应一个 class 为「任务」的 Artifact；换窗口也复用同一个 reference。状态只用：进行中／阻塞／暂停／完成。开始、阻塞、暂停、完成时，以及任务出现实质变动时，由当事 agent 当时先 query 再更新，不要事后补记；窗口运行状态只做核对，不代填完成、不发明事由。约定正文见 [references/task-declaration.md](references/task-declaration.md)。
+
+要把这条约定自动写进常驻 brief：运行 `artifact hook-standing`（安装脚本默认也会跑）。有标记，可重复执行。不要让用户逐个手工改 agent.md。
 
 ## 不做
 

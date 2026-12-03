@@ -1,77 +1,119 @@
-# Artifact Skill
+# Artifact
 
-**Name + Reference** 工作对象协议：给 Claude Code、Codex、Grok Bot 等 Agent 一套可插拔的 Artifact 能力（建对象、挂类／信号等 ontology、按需查询）。
+**Artifact = Name + Reference: a way for any human or AI to point at the same piece of work.**
 
-> Artifact 是可独立指认和管理的工作对象，不是「类」。类、信号是挂在 Artifact 上的性质。
+[中文说明](README.zh-CN.md) · [Read the essay](docs/artifact-intro.en.md) · [中文全文](docs/artifact-intro.zh-CN.md)
 
-## 解决什么问题
+![The same post, in two kinds of systems](docs/images/main-figure-en.png)
 
-Agent 干活时产生文件、账号占位、帖子草稿……事后很难统一指认和对照现实反馈。Artifact skill 让模型：
+Agent systems have a log, but no tables. Everything an agent produces sits in a conversation, ordered by time: a draft is "the second line of the third reply," and feedback refers to whatever came right before it. When the session ends, nothing points back to the work. Artifact gives each piece of work a stable identity, so agents, people, and real-world signals can all point to the same object.
 
-- 用 **Name + Reference** 持久指认对象（实／虚均可）
-- 事前声明、事中挂载、事后从轨迹补建
-- 开放 **ontology**（预置「类」「信号」，也可自挂新性质）
-- 用四个工具读写；类名短清单由代码注入，不塞全量对象进上下文
+This repo is an agent skill for Claude Code and Codex, plus a small CLI and an MCP server.
 
-## 一分钟安装（Claude Code / Codex）
+## Quick start
 
 ```bash
 git clone https://github.com/KevinAIOS/artifact.git
-cd artifact
-bash scripts/install.sh --write-snippets
+cd artifact && bash scripts/install.sh
 export PATH="$HOME/.local/bin:$PATH"
-
-artifact upsert --name demo --reference art://demo
-artifact attach --reference art://demo --key class --value example-class
-artifact classes --inject   # 给 harness 的类名短清单
 ```
 
-然后重启 Claude Code 或 Codex。细节：`harness/claude-code.md`、`harness/codex.md`。
+Restart Claude Code or Codex. Then paste this into your agent:
 
-项目隔离 store：
+```text
+Read through this project's history: chat logs, files, commits, whatever you can access.
+List the things in it that deserve to be managed on their own, as Artifacts.
+For each one, give a name, a stable reference (path, URL, ID, or an art:// placeholder),
+and a suggested class. Don't create anything yet. Show me the list first.
+```
+
+## What an Artifact is
+
+- **Name + Reference, and nothing else required.** The name is what people and models call it. The reference is how you get back to that exact thing later: a path, a URL, an ID, a span of text, or an `art://` placeholder.
+- **Real or virtual.** A real Artifact has content you can resolve. A virtual one points at something a model can't produce, like an account or a person, and gets bound to a real address later.
+- **Before, during, or after the work.** An object can get an identity before it exists, be filed while it's being made, or be recognized afterwards from logs and files. There is no register-before-you-work rule.
+- **Open properties.** Classes and signals are the two most common, but the protocol requires neither. Attach status, owner, version, cost, or whatever your domain needs. A class is a property of an Artifact, not the Artifact itself.
+- **No runtime.** It's an object abstraction, not an execution engine. It sits on files, databases, MCP, and logs you already have.
+
+The full argument is in the essay: [English](docs/artifact-intro.en.md) · [中文](docs/artifact-intro.zh-CN.md).
+
+## Tools
+
+| Tool | What it does |
+|------|--------------|
+| `upsert_artifact` | Create or update Name + Reference together (omit the reference to get `art://<uuid>`) |
+| `resolve_artifact` | Find an Artifact by reference, name, or id |
+| `attach_ontology` | Attach or change a property (class, signal, anything) |
+| `query_artifacts` | Search by name, reference, or property |
+| `list_classes` | Short list of class names, for per-turn injection |
+
+Only the class-name list is meant to sit in context every turn. Specific objects are queried when needed.
+
+## CLI
+
+```text
+artifact [--store PATH] [--project] upsert  --name NAME [--reference REF]
+artifact [--store PATH] [--project] resolve --reference REF | --name NAME | --id ID
+artifact [--store PATH] [--project] attach  --reference REF --key KEY --value VALUE
+artifact [--store PATH] [--project] query   [--name N] [--reference R] [--class C] [--key K] [--value V]
+artifact [--store PATH] [--project] classes [--inject] [--plain]
+artifact hook-standing [--prefix DIR] [--path FILE] [--dry-run]
+```
+
+Example:
 
 ```bash
-artifact --project upsert --name post --reference art://post-1
-# → ./.artifact/store.json
-# 或 export ARTIFACT_STORE=/path/to/store.json
+artifact --project upsert --name "launch post" --reference art://launch-post
+artifact --project attach --reference art://launch-post --key class --value post
+artifact --project classes --inject
 ```
 
-## 工具
+### Where data is stored
 
-| 工具 | 作用 |
-|------|------|
-| `upsert_artifact` | 建／改 Name+Reference（可省略 reference → `art://<uuid>`） |
-| `resolve_artifact` | 按引用／名／id 找回 |
-| `attach_ontology` | 挂性质（class、signal…） |
-| `query_artifacts` | 按性质／名检索 |
-| `list_classes` | 类名短清单（harness 注入用） |
+1. `--store PATH`
+2. `ARTIFACT_STORE`
+3. `./.artifact/store.json`, if it exists or you pass `--project` / set `ARTIFACT_PROJECT=1`
+4. `~/.artifact/store.json`
 
-入口：`artifact` CLI，或 `python3 mcp/server.py`（stdio MCP stub）。
+A store is a single JSON file. No server or database required.
 
-## 给模型看的定义（摘要）
+## MCP
 
-见 `SKILL.md`。产品层（价值说法、类／信号配方）在 `references/product-layer.md`，**按需加载**，不要每轮塞整包。
-
-## Grok Bot / 服务端聊天
-
-聊天在服务器时，需：注册 MCP、每用户／项目 `ARTIFACT_STORE`、由 harness **每轮**注入类名清单。见 `harness/grok-bot.md`。
-
-## 仓库结构
-
-```
-SKILL.md                 # Agent skill 正文
-references/product-layer.md
-scripts/install.sh       # 本地一键装
-scripts/artifact_cli.py
-scripts/harness_inject.py
-mcp/server.py
-harness/                 # 各表面挂钩说明
-store/schema.json
+```bash
+ARTIFACT_PROJECT=1 python3 mcp/server.py
+# or
+ARTIFACT_STORE=/path/to/store.json python3 mcp/server.py
 ```
 
-## 状态
+Stdlib only. Speaks Content-Length framed JSON-RPC and newline-delimited JSON. Exposes the five tools above.
 
-粗糙能跑：本地 CLI／MCP stub、项目 store、安装挂钩已通。信号「真拉数」、服务端自动每轮注入仍依赖宿主 harness。
+## What the installer does
+
+- Copies the skill to `~/.claude/skills/artifact` and `~/.agents/skills/artifact`, the package to `~/.local/share/artifact-skill`, and the `artifact` CLI to `~/.local/bin`.
+- With `--write-snippets`, adds a marker-guarded snippet to `~/.claude/CLAUDE.md` and `~/.agents/AGENTS.md` that injects the class list each turn.
+- By default, also runs `artifact hook-standing`, which adds a short task-tracking convention (each piece of work becomes an Artifact of class 任务 / "task") to existing `CLAUDE.md` / `AGENTS.md` files. It's marker-guarded and repeat-safe. Skip it with `--no-hook-standing`.
+
+Surface notes: [Claude Code](harness/claude-code.md) · [Codex](harness/codex.md)
+
+## Repo layout
+
+```
+SKILL.md                         skill body the agent reads
+references/product-layer.md      class / signal recipes, loaded on demand
+references/task-declaration.md   the task-tracking convention
+scripts/install.sh               local installer
+scripts/artifact_cli.py          CLI
+scripts/harness_inject.py        per-turn class list
+scripts/hook_standing.py         writes the convention into standing files
+mcp/server.py                    MCP stdio server
+harness/                         per-surface notes
+store/schema.json                empty store
+docs/                            the essay (EN / 中文) and figures
+```
+
+## Status
+
+Early but working: CLI, MCP server, project stores, and installer hooks run end to end. Pulling live signals from platforms is left to the agent and your own tools. Automatic per-turn injection depends on the host harness.
 
 ## License
 

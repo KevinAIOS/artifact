@@ -5,9 +5,17 @@ Supports:
   - Content-Length framed JSON-RPC (MCP standard)
   - Newline-delimited JSON (handy for smoke / curl-style tests)
 
-Store resolution matches CLI:
-  ARTIFACT_STORE → existing ./.artifact/store.json → ~/.artifact/store.json
-  ARTIFACT_PROJECT=1 forces project store under cwd.
+Store resolution (see store_path()) — one store per deployment:
+  1. ARTIFACT_STORE set and not a default.json → that file (explicit wins).
+  2. Otherwise a board store, if one is configured / exists:
+       ARTIFACT_BOARD_STORE=<path>          explicit board store
+       ARTIFACT_BOARD_ROOT=<dir>            → <dir>/store.json
+     ARTIFACT_BOARD_STORE="" disables the board redirect (escape hatch).
+  3. Otherwise matches CLI: ./.artifact/store.json → ~/.artifact/store.json
+  Never the official live store (~/.artifact-platform/store.json, platform.json).
+  There is no write-then-copy: writes go straight to the resolved store.
+  ARTIFACT_BOARD_MIRROR=1 is a compatibility-only switch that also copies 任务 rows
+  into the board store when the primary is some other explicit store. Default off.
 
 Tools: upsert_artifact, resolve_artifact, attach_ontology, query_artifacts, list_classes
 """
@@ -30,19 +38,148 @@ from artifact_cli import (  # noqa: E402
     find_by_name,
     find_by_reference,
     load_store,
-    resolve_store_path,
     save_store,
 )
+
+try:  # older installed artifact_cli.py has only default_store_path()
+    from artifact_cli import resolve_store_path  # noqa: E402
+except ImportError:  # pragma: no cover
+    from artifact_cli import default_store_path as _default_store_path  # noqa: E402
+
+    def resolve_store_path(**_: Any) -> Path:  # type: ignore[misc]
+        return Path(_default_store_path()).expanduser().resolve()
 
 SERVER_NAME = "artifact"
 SERVER_VERSION = "0.2.0"
 PROTOCOL_VERSION = "2024-11-05"
 
 
-def store_path() -> Path:
+# Well-known isolated board store on the box. Only used if the file exists.
+# Optional deployment default for the board store. None in the public package;
+# set ARTIFACT_BOARD_STORE or ARTIFACT_BOARD_ROOT instead.
+BOARD_STORE_DEFAULT: Path | None = None
+
+
+def _board_candidate() -> Path | None:
+    """The isolated board store for this deployment, or None if disabled / not present.
+
+    ARTIFACT_BOARD_STORE="" → None (escape hatch).
+    ARTIFACT_BOARD_STORE=<path> → that path (file, or a file to be created in an existing dir).
+    ARTIFACT_BOARD_ROOT=<dir> → <dir>/store.json if it exists.
+    Else BOARD_STORE_DEFAULT if one is set and it exists.
+    Never the official live store.
+    """
+    env = os.environ.get("ARTIFACT_BOARD_STORE")
+    if env is not None and not env.strip():
+        return None
+    if env and env.strip():
+        p = Path(env.strip()).expanduser().resolve()
+        return p if (p.is_file() or p.parent.is_dir()) else None
+    root = (os.environ.get("ARTIFACT_BOARD_ROOT") or "").strip()
+    if root:
+        p = (Path(root).expanduser() / "store.json").resolve()
+        if p.is_file():
+            return p
+    if BOARD_STORE_DEFAULT is None:
+        return None
+    p = BOARD_STORE_DEFAULT.resolve()
+    return p if p.is_file() else None
+
+
+def _base_store_path() -> Path:
     return resolve_store_path(
         project=os.environ.get("ARTIFACT_PROJECT", "").strip() in ("1", "true", "yes"),
     )
+
+
+def store_path() -> Path:
+    """Primary (and only) store for query / upsert / attach.
+
+    - ARTIFACT_STORE explicit (not a default.json) → keep it.
+    - ARTIFACT_STORE unset or a default.json, and a board store resolves → board store.
+    - ARTIFACT_BOARD_STORE="" → no redirect, plain CLI resolution.
+    """
+    env = (os.environ.get("ARTIFACT_STORE") or "").strip()
+    if env:
+        p = Path(env).expanduser().resolve()
+        if p.name != "default.json":
+            return p
+    board = _board_candidate()
+    if board is not None:
+        return board
+    return _base_store_path()
+
+
+def board_store_path() -> Path | None:
+    """Compatibility-only second store. None unless ARTIFACT_BOARD_MIRROR=1 and it differs from the primary."""
+    if (os.environ.get("ARTIFACT_BOARD_MIRROR") or "").strip() not in ("1", "true", "yes"):
+        return None
+    board = _board_candidate()
+    if board is None or board == store_path().resolve():
+        return None
+    return board
+
+
+def _is_task(art: dict[str, Any]) -> bool:
+    ont = art.get("ontology") or {}
+    cls = ont.get("class") or art.get("classes") or []
+    if isinstance(cls, str):
+        cls = [cls]
+    return "任务" in list(cls)
+
+
+def _board_view(art: dict[str, Any]) -> dict[str, Any]:
+    """Copy a task and map Chinese ontology keys the board already understands."""
+    import copy
+    out = copy.deepcopy(art)
+    ont = dict(out.get("ontology") or {})
+    if ont.get("一句话描述") and not ont.get("summary"):
+        ont["summary"] = ont["一句话描述"]
+    if ont.get("结果") and not ont.get("result"):
+        ont["result"] = ont["结果"]
+    if ont.get("下一步") and not (ont.get("next_step") or ont.get("nextStep")):
+        ont["next_step"] = ont["下一步"]
+    if ont.get("暂停原因") and not ont.get("pauseReason"):
+        ont["pauseReason"] = ont["暂停原因"]
+    if ont.get("阻塞事由"):
+        blocker = dict(ont.get("blocker") or {})
+        if not blocker.get("condition"):
+            blocker["condition"] = ont["阻塞事由"]
+        ont["blocker"] = blocker
+    out["ontology"] = ont
+    return out
+
+
+def mirror_task_to_board(art: dict[str, Any]) -> None:
+    """Compatibility shim, NOT the intended path: no-op unless ARTIFACT_BOARD_MIRROR=1.
+
+    The intended setup is one store: point ARTIFACT_STORE (or leave it unset) at the
+    same file the board API reads.
+    """
+    if not _is_task(art):
+        return
+    dest = board_store_path()
+    if dest is None:
+        return
+    store = load_store(dest)
+    arts = store["artifacts"]
+    view = _board_view(art)
+    ref = view.get("reference")
+    aid = view.get("id")
+    existing = None
+    if ref:
+        existing = find_by_reference(arts, ref)
+    if existing is None and aid:
+        for a in arts:
+            if a.get("id") == aid:
+                existing = a
+                break
+    if existing is None:
+        arts.append(view)
+    else:
+        existing.clear()
+        existing.update(view)
+    save_store(dest, store)
 
 
 TOOLS = [
@@ -144,6 +281,7 @@ def tool_upsert(args: dict[str, Any]) -> dict[str, Any]:
         arts.append(art)
         action = "created"
     save_store(path, store)
+    mirror_task_to_board(art)
     return {"ok": True, "action": action, "artifact": art, "store": str(path)}
 
 
@@ -205,6 +343,7 @@ def tool_attach(args: dict[str, Any]) -> dict[str, Any]:
     else:
         ontology[key] = value
     save_store(path, store)
+    mirror_task_to_board(art)
     return {"ok": True, "action": "attached", "artifact": art, "store": str(path)}
 
 

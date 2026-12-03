@@ -21,6 +21,8 @@ artifact --project classes --inject
 
 Snippet 已写明；若 Claude Code 无自动钩子，至少按 CLAUDE.md 提示先跑再贴进上下文（弱挂钩）。
 
+安装默认还会把任务申报约定写入已有 `CLAUDE.md`／`agent.md`。只刷新约定：`artifact hook-standing`。
+
 ## Store
 
 1. `ARTIFACT_STORE`

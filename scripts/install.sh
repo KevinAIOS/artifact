@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
 # Idempotent Artifact skill installer for Claude Code / Codex (local).
-# Grok Bot server surface: see ../harness/grok-bot.md
+# Also hooks task-declaration into standing agent.md / AGENTS.md / CLAUDE.md.
 set -euo pipefail
 
 WRITE_SNIPPETS=0
+NO_HOOK_STANDING=0
 PREFIX="${HOME}"
 
 usage() {
   cat <<'USAGE'
-Usage: bash scripts/install.sh [--user] [--write-snippets] [--prefix DIR]
+Usage: bash scripts/install.sh [--user] [--write-snippets] [--no-hook-standing] [--prefix DIR]
 
-  --user            Install under $HOME (default)
-  --write-snippets  Write/refresh marker-guarded snippets in ~/.claude/CLAUDE.md
-                    and ~/.agents/AGENTS.md (replaces old ARTIFACT SKILL block)
-  --prefix DIR      Override home-like prefix (default: $HOME)
+  --user              Install under $HOME (default)
+  --write-snippets    Write/refresh marker-guarded snippets in ~/.claude/CLAUDE.md
+                      and ~/.agents/AGENTS.md (replaces old ARTIFACT SKILL block)
+  --no-hook-standing  Do not write the task-declaration block into standing files
+  --prefix DIR        Override home-like prefix (default: $HOME)
+
+  By default this also runs `artifact hook-standing`, so a user who installs the
+  skill automatically gets the task-declaration convention in existing agent.md /
+  AGENTS.md / CLAUDE.md (and shared agent briefs under $AGENT_DATA when set). Repeat-safe.
 USAGE
 }
 
@@ -21,6 +27,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --user) shift ;;
     --write-snippets) WRITE_SNIPPETS=1; shift ;;
+    --no-hook-standing) NO_HOOK_STANDING=1; shift ;;
     --prefix) PREFIX="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown arg: $1" >&2; usage; exit 2 ;;
@@ -143,6 +150,15 @@ else
   echo "  preview: ${PKG_DIR}/harness/claude-code.md and ${PKG_DIR}/harness/codex.md"
 fi
 
+if [[ "${NO_HOOK_STANDING}" -eq 1 ]]; then
+  echo "standing-file hook skipped (--no-hook-standing)"
+else
+  echo "== hook task declaration into standing files =="
+  python3 "${SCRIPT_DIR}/hook_standing.py" --prefix "${PREFIX}" || true
+  echo "  re-run anytime: artifact hook-standing"
+  echo "  or tell an agent: 给 agent 挂上任务申报"
+fi
+
 case ":${PATH}:" in
   *":${BIN_DIR}:"*) ;;
   *)
@@ -155,8 +171,8 @@ echo "Next steps:"
 echo "  1. Ensure ${BIN_DIR} is on PATH"
 echo "  2. Restart Claude Code / Codex (or reload skills)"
 echo "  3. Smoke: artifact --project upsert --name demo --reference art://demo"
-echo "           artifact --project attach --reference art://demo --key class --value 示例类"
+echo "           artifact --project attach --reference art://demo --key class --value example"
 echo "           artifact --project classes --inject"
 echo "  4. MCP:   python3 ${SHARE_DIR}/mcp/server.py"
-echo "  5. Grok Bot: read ${SHARE_DIR}/harness/grok-bot.md"
+echo "  5. Task declaration is auto-hooked into standing files; refresh with: artifact hook-standing"
 echo "Done."

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Artifact store-backed CLI: upsert|resolve|attach|query|classes|list-classes|paths."""
+"""Artifact store-backed CLI: upsert|resolve|attach|query|classes|list-classes|paths|hook-standing."""
 
 from __future__ import annotations
 
@@ -355,6 +355,26 @@ def cmd_paths(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_hook_standing(args: argparse.Namespace) -> int:
+    """Write the task-declaration block into standing agent files."""
+    script = Path(__file__).resolve().parent / "hook_standing.py"
+    argv: list[str] = []
+    if getattr(args, "prefix", None):
+        argv += ["--prefix", args.prefix]
+    for path in getattr(args, "path", None) or []:
+        argv += ["--path", path]
+    if getattr(args, "dry_run", False):
+        argv.append("--dry-run")
+    # Run in-process so install does not depend on a second interpreter lookup.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("artifact_hook_standing", script)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"missing hook script: {script}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return int(mod.main(argv))
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="artifact", description="Artifact store CLI")
     p.add_argument(
@@ -422,6 +442,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     paths = sub.add_parser("paths", help="Print store and install paths")
     paths.set_defaults(func=cmd_paths)
+
+    hs = sub.add_parser(
+        "hook-standing",
+        help="Write task-declaration block into agent.md / AGENTS.md / CLAUDE.md",
+    )
+    hs.add_argument("--prefix", default=None, help="Home-like prefix (default: $HOME)")
+    hs.add_argument("--path", action="append", default=[], help="Extra standing file (repeatable)")
+    hs.add_argument("--dry-run", action="store_true")
+    hs.set_defaults(func=cmd_hook_standing)
 
     return p
 

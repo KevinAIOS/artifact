@@ -4,7 +4,7 @@
 
 1. 拷到 `~/.agents/skills/artifact/`
 2. `~/.local/bin/artifact`
-3. `--write-snippets` → 刷新 `~/.agents/AGENTS.md` 标记块
+3. `--write-snippets` → 刷新 `~/.agents/AGENTS.md` 标记块；安装默认还会写入任务申报约定（`artifact hook-standing`）
 
 ## 类名清单
 
