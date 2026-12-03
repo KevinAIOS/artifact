@@ -1,27 +1,27 @@
-# 产品层（按需加载）
+# Product layer (load on demand)
 
-本文件**不要**默认每轮注入。仅在用户谈价值、类／信号配方、扫历史、绑现实反馈，或模型需要预置说法时读取。
+Do **not** inject this file every turn. Read it only when the user talks about value, class or signal recipes, scanning history, or binding real-world feedback, or when the model needs preset framing.
 
-## 价值（短）
+## Value (short)
 
-帮用户把散落的工作对象变成可指认、可挂性质、可对照现实反馈的 Artifact，从而：
-- 事前声明要管什么；事中边干边挂；事后从轨迹补建或归类。
-- 可选扫项目历史，找出值得统筹的高价值对象（辅助，不替用户做完所有决策）。
-- 用「类」做集合视角；用「信号」把对象挂上真实世界读数，让模型有主观能动性去接 API／MCP／自注册读数工具。
+Help the user turn scattered work objects into Artifacts that can be pointed at, carry properties, and be checked against real-world feedback, so that they can:
+- declare what to manage before the work, attach as they go during the work, and backfill or classify from traces after the work;
+- optionally scan project history for high-value objects worth managing (assistive; don't make every decision for the user);
+- use **class** as a grouping view, and **signal** to attach real-world readings, giving the model the initiative to wire up an API, MCP server, or a reading tool it registers itself.
 
-## 预置性质：类（class）
+## Preset property: class
 
-- **是什么**：集合标签——这类可管对象叫什么（账号、帖子、客户…）。一文／一对象可挂多个类。
-- **不是**：工作本体；本体是 Artifact。
-- **怎么操作**：`attach_ontology` 写入 class；列表与检索走 `query_artifacts`。类名短清单由代码每轮注入；明细不注入。
-- **用户未声明时**：可建议或先挂合理的类；用户可以自然语言改规则。
+- **What it is**: a grouping label, the name for a kind of managed object (account, post, customer…). One object can carry several classes.
+- **What it isn't**: the thing itself. The thing is the Artifact.
+- **How**: write `class` with `attach_ontology`; list and search with `query_artifacts`. The short class-name list is injected by code each turn; instances are not.
+- **If the user hasn't declared any**: suggest, or attach a sensible class first; the user can change the rules in natural language.
 
-## 预置性质：信号（signal）
+## Preset property: signal
 
-- **是什么**：挂在 Artifact（通常经由类）上的观测——采什么、怎么得到读数、何时值得看。结果是时变反馈，不是写死静态字段。
-- **开智（one-shot，不写死）**：模型可以自行选用平台 API、MCP、或注册一个能反映该信号的读数工具；skill 不规定唯一接法与字段表。
-- **怎么操作**：仍用 `attach_ontology`／`query_artifacts`；具体拉数走模型选中的外部工具。
+- **What it is**: an observation attached to an Artifact (often via its class): what to collect, how to get a reading, when it's worth looking at. The result is time-varying feedback, not a fixed static field.
+- **One-shot, not hard-coded**: the model can choose a platform API, an MCP server, or register a tool that reflects the signal. The skill does not prescribe one integration or a field schema.
+- **How**: still `attach_ontology` / `query_artifacts`; fetching the actual numbers goes through whichever external tool the model picked.
 
-## 文案边界
+## Scope of this file
 
-产品层保持短；细则与例子不够时问用户，不把本文件扩成第二套协议。
+Keep the product layer short. When details or examples are missing, ask the user; don't grow this file into a second protocol.

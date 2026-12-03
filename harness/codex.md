@@ -1,12 +1,12 @@
-# Codex 挂钩
+# Codex
 
-与 Claude Code 共用 `scripts/install.sh`：
+Uses the same `scripts/install.sh` as Claude Code:
 
-1. 拷到 `~/.agents/skills/artifact/`
-2. `~/.local/bin/artifact`
-3. `--write-snippets` → 刷新 `~/.agents/AGENTS.md` 标记块；安装默认还会写入任务申报约定（`artifact hook-standing`）
+1. Copies the skill to `~/.agents/skills/artifact/`
+2. Installs `~/.local/bin/artifact`
+3. `--write-snippets` refreshes the marker block in `~/.agents/AGENTS.md`; `--hook-standing` also writes the optional task-declaration convention (`artifact hook-standing`)
 
-## 类名清单
+## Class list
 
 ```bash
 artifact classes --inject
@@ -15,13 +15,13 @@ artifact --project classes --inject
 
 ## Store
 
-同 README：`ARTIFACT_STORE` → 项目 `.artifact/store.json` → `~/.artifact/store.json`。
+Same as the README: `ARTIFACT_STORE` → project `.artifact/store.json` → `~/.artifact/store.json`.
 
-## 冒烟
+## Smoke test
 
 ```bash
 bash scripts/install.sh --write-snippets
 export PATH="$HOME/.local/bin:$PATH"
 artifact --project upsert --name smoke --reference art://smoke
-# 重启 Codex
+# then restart Codex
 ```

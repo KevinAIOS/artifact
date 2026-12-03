@@ -1,13 +1,13 @@
-# 任务申报（Artifact）
+# Task declaration (Artifact)
 
-本文件是常驻约定的正文；由 `artifact hook-standing` 写入 agent.md／AGENTS.md／CLAUDE.md。不要每轮再贴一遍全文。
+This file is the body of an optional standing convention. `artifact hook-standing` writes it into agent.md / AGENTS.md / CLAUDE.md. Don't paste the full text every turn.
 
-工作以任务为中心。一项能独立说明目标和结果的工作，对应一个 class 为「任务」的 Artifact；换聊天、换工具也复用同一个 reference。
+Work is organized around tasks. A piece of work that can state its own goal and result maps to an Artifact of class `task`. Reuse the same reference across chats and tools.
 
-在开始、阻塞、暂停、完成时，必须当时用 artifact skill 先 query 再 upsert／attach，不要事后补记。任务出现实质变动（目标、状态、阻塞事由、暂停原因、结果、下一步）时，同样当时更新。并记下：
+At start, block, pause, and completion, use the artifact skill at that moment: query first, then upsert / attach. Don't fill it in afterwards. When the task materially changes (goal, status, reason for a block, reason for a pause, result, next step), update it then too. Record:
 
-- status：进行中 / 阻塞 / 暂停 / 完成（只用这四个）
-- 一句话描述、结果、下一步；阻塞写清事由，暂停写清原因
-- sources：当前聊天或工具；详细讨论留在原处，不写进任务
+- status: in progress / blocked / paused / done (only these four)
+- a one-line description, the result, the next step; for a block, the reason; for a pause, the reason
+- sources: the current chat or tool; keep detailed discussion where it happened, not in the task
 
-窗口运行状态（在跑／等输入／空闲）只做核对，不得据此把任务标完成，也不得发明阻塞事由。不要另找一个 agent 事后读聊天，代填完成或发明事由。
+Window run state (running / waiting for input / idle) is only a cross-check. Never mark a task done or invent a blocking reason from it. Don't have another agent read the chat afterwards to fill in completion or invent reasons.

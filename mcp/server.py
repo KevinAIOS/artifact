@@ -125,7 +125,7 @@ def _is_task(art: dict[str, Any]) -> bool:
     cls = ont.get("class") or art.get("classes") or []
     if isinstance(cls, str):
         cls = [cls]
-    return "任务" in list(cls)
+    return any(c in ("任务", "task") for c in list(cls))
 
 
 def _board_view(art: dict[str, Any]) -> dict[str, Any]:

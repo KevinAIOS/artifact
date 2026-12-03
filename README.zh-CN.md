@@ -91,7 +91,7 @@ ARTIFACT_STORE=/path/to/store.json python3 mcp/server.py
 
 - 把 skill 拷到 `~/.claude/skills/artifact` 和 `~/.agents/skills/artifact`，包拷到 `~/.local/share/artifact-skill`，CLI 装到 `~/.local/bin`。
 - 加 `--write-snippets` 时，在 `~/.claude/CLAUDE.md` 和 `~/.agents/AGENTS.md` 写入带标记的片段，每轮注入类名清单。
-- 默认还会运行 `artifact hook-standing`，把一段简短的任务申报约定（每项工作对应一个类为「任务」的 Artifact）写进已有的 `CLAUDE.md`／`AGENTS.md`。带标记，可重复执行。不想要可加 `--no-hook-standing`。
+- 除此之外什么都不改：不会动你已有的 `CLAUDE.md`／`AGENTS.md`。想要任务申报约定（每项工作对应一个类为 `task` 的 Artifact），安装时加 `--hook-standing`，或之后运行 `artifact hook-standing`。带标记，可重复执行。
 
 各表面说明：[Claude Code](harness/claude-code.md) · [Codex](harness/codex.md)
 

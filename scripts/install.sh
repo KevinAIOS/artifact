@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 # Idempotent Artifact skill installer for Claude Code / Codex (local).
-# Also hooks task-declaration into standing agent.md / AGENTS.md / CLAUDE.md.
+# Optionally (--hook-standing) writes the task-declaration convention into standing agent files.
 set -euo pipefail
 
 WRITE_SNIPPETS=0
-NO_HOOK_STANDING=0
+HOOK_STANDING=0
 PREFIX="${HOME}"
 
 usage() {
   cat <<'USAGE'
-Usage: bash scripts/install.sh [--user] [--write-snippets] [--no-hook-standing] [--prefix DIR]
+Usage: bash scripts/install.sh [--user] [--write-snippets] [--hook-standing] [--prefix DIR]
 
   --user              Install under $HOME (default)
   --write-snippets    Write/refresh marker-guarded snippets in ~/.claude/CLAUDE.md
                       and ~/.agents/AGENTS.md (replaces old ARTIFACT SKILL block)
-  --no-hook-standing  Do not write the task-declaration block into standing files
+  --hook-standing     Also write the task-declaration block into standing files
   --prefix DIR        Override home-like prefix (default: $HOME)
 
-  By default this also runs `artifact hook-standing`, so a user who installs the
-  skill automatically gets the task-declaration convention in existing agent.md /
-  AGENTS.md / CLAUDE.md (and shared agent briefs under $AGENT_DATA when set). Repeat-safe.
+  With --hook-standing it also runs `artifact hook-standing`, which writes the
+  task-declaration convention into existing agent.md / AGENTS.md / CLAUDE.md
+  (and shared agent briefs under $AGENT_DATA when set). Off by default. Repeat-safe.
 USAGE
 }
 
@@ -27,7 +27,8 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --user) shift ;;
     --write-snippets) WRITE_SNIPPETS=1; shift ;;
-    --no-hook-standing) NO_HOOK_STANDING=1; shift ;;
+    --hook-standing) HOOK_STANDING=1; shift ;;
+    --no-hook-standing) HOOK_STANDING=0; shift ;;  # kept for compatibility; now the default
     --prefix) PREFIX="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown arg: $1" >&2; usage; exit 2 ;;
@@ -150,13 +151,13 @@ else
   echo "  preview: ${PKG_DIR}/harness/claude-code.md and ${PKG_DIR}/harness/codex.md"
 fi
 
-if [[ "${NO_HOOK_STANDING}" -eq 1 ]]; then
-  echo "standing-file hook skipped (--no-hook-standing)"
+if [[ "${HOOK_STANDING}" -eq 0 ]]; then
+  echo "standing-file hook skipped (opt in with --hook-standing, or run: artifact hook-standing)"
 else
   echo "== hook task declaration into standing files =="
   python3 "${SCRIPT_DIR}/hook_standing.py" --prefix "${PREFIX}" || true
   echo "  re-run anytime: artifact hook-standing"
-  echo "  or tell an agent: 给 agent 挂上任务申报"
+  echo "  or tell an agent: \"hook up task declaration\""
 fi
 
 case ":${PATH}:" in
@@ -174,5 +175,5 @@ echo "  3. Smoke: artifact --project upsert --name demo --reference art://demo"
 echo "           artifact --project attach --reference art://demo --key class --value example"
 echo "           artifact --project classes --inject"
 echo "  4. MCP:   python3 ${SHARE_DIR}/mcp/server.py"
-echo "  5. Task declaration is auto-hooked into standing files; refresh with: artifact hook-standing"
+echo "  5. Optional task convention: artifact hook-standing"
 echo "Done."

@@ -1,45 +1,45 @@
-# Claude Code 挂钩
+# Claude Code
 
-## 安装
+## Install
 
 ```bash
 bash scripts/install.sh --write-snippets
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-脚本会：拷到 `~/.claude/skills/artifact/`；装 `~/.local/bin/artifact`；初始化 `~/.artifact/store.json`；刷新 `~/.claude/CLAUDE.md` 里 `# BEGIN ARTIFACT SKILL` 块。
+The installer copies the skill to `~/.claude/skills/artifact/`, installs `~/.local/bin/artifact`, initializes `~/.artifact/store.json`, and refreshes the `# BEGIN ARTIFACT SKILL` block in `~/.claude/CLAUDE.md`.
 
-## 每轮类名注入
+## Per-turn class list
 
-**代码维护，勿让模型自己扫名单。** 回合开始：
+**Maintained by code; don't let the model build the list itself.** At the start of a turn:
 
 ```bash
 artifact classes --inject
-# 或项目内：
+# or, inside a project:
 artifact --project classes --inject
 ```
 
-Snippet 已写明；若 Claude Code 无自动钩子，至少按 CLAUDE.md 提示先跑再贴进上下文（弱挂钩）。
+The snippet already says this. If Claude Code has no automatic hook for it, follow the CLAUDE.md note: run it first and paste the output into context (a weak hook).
 
-安装默认还会把任务申报约定写入已有 `CLAUDE.md`／`agent.md`。只刷新约定：`artifact hook-standing`。
+Optional: `artifact hook-standing` (or install with `--hook-standing`) writes the task-declaration convention into existing `CLAUDE.md` / `agent.md`.
 
 ## Store
 
 1. `ARTIFACT_STORE`
-2. `./.artifact/store.json`（存在或 `--project`）
+2. `./.artifact/store.json` (if it exists, or with `--project`)
 3. `~/.artifact/store.json`
 
-## 工具
+## Tools
 
-- CLI：`artifact upsert|resolve|attach|query|classes`
-- MCP：`python3 ~/.local/share/artifact-skill/mcp/server.py`
+- CLI: `artifact upsert|resolve|attach|query|classes`
+- MCP: `python3 ~/.local/share/artifact-skill/mcp/server.py`
 
-## 冒烟
+## Smoke test
 
 ```bash
 cd /path/to/repo
 artifact --project upsert --name smoke --reference art://smoke
-artifact --project attach --reference art://smoke --key class --value 示例类
+artifact --project attach --reference art://smoke --key class --value example
 artifact --project classes --inject
-# 重启 Claude Code
+# then restart Claude Code
 ```

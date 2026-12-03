@@ -91,7 +91,7 @@ Stdlib only. Speaks Content-Length framed JSON-RPC and newline-delimited JSON. E
 
 - Copies the skill to `~/.claude/skills/artifact` and `~/.agents/skills/artifact`, the package to `~/.local/share/artifact-skill`, and the `artifact` CLI to `~/.local/bin`.
 - With `--write-snippets`, adds a marker-guarded snippet to `~/.claude/CLAUDE.md` and `~/.agents/AGENTS.md` that injects the class list each turn.
-- By default, also runs `artifact hook-standing`, which adds a short task-tracking convention (each piece of work becomes an Artifact of class 任务 / "task") to existing `CLAUDE.md` / `AGENTS.md` files. It's marker-guarded and repeat-safe. Skip it with `--no-hook-standing`.
+- Nothing else. It does not touch your existing `CLAUDE.md` or `AGENTS.md` unless you ask. Add `--hook-standing` (or run `artifact hook-standing` later) to write an optional task-tracking convention into them: each piece of work becomes an Artifact of class `task`. It's marker-guarded and repeat-safe.
 
 Surface notes: [Claude Code](harness/claude-code.md) · [Codex](harness/codex.md)
 
